@@ -36,9 +36,8 @@ export class BinanceClient implements ExchangeClient {
     this.client = Binance({
       apiKey,
       apiSecret,
-      futures: true,
-      httpBase: useTestnet ? "https://testnet.binancefuture.com" : undefined,
-      wsBase: useTestnet ? "wss://stream.binancefuture.com/ws" : undefined,
+      httpFutures: useTestnet ? "https://testnet.binancefuture.com" : undefined,
+      wsFutures: useTestnet ? "wss://stream.binancefuture.com/ws" : undefined,
     });
 
     logger.info(`使用 Binance ${useTestnet ? "测试网" : "正式网"}`);
@@ -146,7 +145,7 @@ export class BinanceClient implements ExchangeClient {
       return cached;
     }
 
-    const openOrders = await this.client.futuresOpenOrders();
+    const openOrders = await this.client.futuresOpenOrders({});
     const match = openOrders.find((o: any) => o.orderId?.toString() === orderId.toString());
 
     if (match) {
@@ -185,18 +184,25 @@ export class BinanceClient implements ExchangeClient {
 
     for (let attempt = 0; attempt <= retries; attempt++) {
       try {
-        const [stats, mark] = await Promise.all([
+        const [statsResult, markPrices] = await Promise.all([
           this.client.futuresDailyStats({ symbol }),
-          this.client.futuresMarkPrice({ symbol }),
+          this.client.futuresMarkPrice(),
         ]);
+
+        const stats = Array.isArray(statsResult)
+          ? statsResult.find((s) => s.symbol === symbol)
+          : statsResult;
+        const mark = Array.isArray(markPrices)
+          ? markPrices.find((m) => m.symbol === symbol)
+          : markPrices;
 
         return {
           contract,
-          last: stats.lastPrice,
-          markPrice: mark.markPrice || stats.lastPrice,
-          volume_24h: stats.volume,
-          change_percentage: stats.priceChangePercent,
-          funding_rate: mark.lastFundingRate,
+          last: stats?.lastPrice,
+          markPrice: mark?.markPrice || stats?.lastPrice,
+          volume_24h: stats?.volume,
+          change_percentage: stats?.priceChangePercent,
+          funding_rate: mark?.lastFundingRate,
         };
       } catch (error) {
         lastError = error;
@@ -213,7 +219,7 @@ export class BinanceClient implements ExchangeClient {
 
   async getFuturesCandles(contract: string, interval: string = "5m", limit: number = 100) {
     const symbol = this.contractToSymbol(contract);
-    const candles = await this.client.futuresCandles({ symbol, interval, limit });
+    const candles = await this.client.futuresCandles({ symbol, interval: interval as any, limit });
     return candles.map((c: any) => ({
       t: c.openTime,
       v: c.volume,
@@ -332,10 +338,10 @@ export class BinanceClient implements ExchangeClient {
   async getFundingRate(contract: string) {
     const symbol = this.contractToSymbol(contract);
     const rates = await this.client.futuresFundingRate({ symbol, limit: 1 });
-    const latest = rates[0] || {};
+    const latest = rates[0];
     return {
-      ...latest,
-      r: latest.fundingRate,
+      ...(latest || {}),
+      r: latest?.fundingRate,
     };
   }
 
@@ -363,7 +369,7 @@ export class BinanceClient implements ExchangeClient {
 
   async getOrderBook(contract: string, limit: number = 10) {
     const symbol = this.contractToSymbol(contract);
-    const depth = await this.client.futuresDepth({ symbol, limit });
+    const depth = await this.client.futuresBook({ symbol, limit });
     const formatSide = (side: any[]) =>
       (side || []).map((entry: any[]) => ({
         p: entry[0],
@@ -402,7 +408,8 @@ export class BinanceClient implements ExchangeClient {
     }
     const params: any = { limit, symbol: this.contractToSymbol(contract) };
     const orders = await this.client.futuresAllOrders(params);
-    return Promise.all(orders.map((o: any) => this.normalizeOrder(o)));
+    const list = Array.isArray(orders) ? orders : [orders];
+    return Promise.all(list.map((o: any) => this.normalizeOrder(o)));
   }
 }
 

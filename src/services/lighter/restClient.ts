@@ -1,0 +1,145 @@
+import axios, { type AxiosInstance, type AxiosRequestConfig } from "axios";
+import FormData from "form-data";
+import { getLighterRestBase, LIGHTER_DEFAULT_TIMEOUT } from "./constants";
+import type {
+  LighterAccountResponse,
+  LighterCandlestick,
+  LighterFundingRate,
+  LighterActiveOrder,
+  LighterTrade,
+  LighterInactiveOrder,
+  LighterOrderBookDetail,
+  LighterOrderBookSummary,
+} from "./types";
+
+export interface LighterRestConfig {
+  useTestnet?: boolean | string;
+  timeoutMs?: number;
+}
+
+export class LighterRestClient {
+  private readonly http: AxiosInstance;
+
+  constructor(private readonly config: LighterRestConfig) {
+    this.http = axios.create({
+      baseURL: getLighterRestBase(config.useTestnet),
+      timeout: config.timeoutMs ?? LIGHTER_DEFAULT_TIMEOUT,
+    });
+  }
+
+  async getStatus() {
+    const { data } = await this.http.get("/");
+    return data;
+  }
+
+  async getOrderBooks(): Promise<LighterOrderBookSummary[]> {
+    const { data } = await this.http.get<{ order_books: LighterOrderBookSummary[] }>("/api/v1/orderBooks");
+    return data.order_books;
+  }
+
+  async getOrderBookDetails(marketId: number): Promise<LighterOrderBookDetail> {
+    const { data } = await this.http.get<LighterOrderBookDetail>("/api/v1/orderBookDetails", {
+      params: { market_id: marketId },
+    });
+    return data;
+  }
+
+  private resolutionToSeconds(resolution: string): number {
+    const mapping: Record<string, number> = {
+      "1m": 60,
+      "5m": 300,
+      "15m": 900,
+      "30m": 1800,
+      "1h": 3600,
+      "4h": 14_400,
+      "1d": 86_400,
+    };
+    return mapping[resolution] ?? 60;
+  }
+
+  async getCandlesticks(marketId: number, resolution: string, limit: number = 100): Promise<LighterCandlestick[]> {
+    const count = Math.max(1, Math.min(limit, 500));
+    const intervalSeconds = this.resolutionToSeconds(resolution);
+    const end = Math.floor(Date.now() / 1000);
+    const start = end - intervalSeconds * count;
+
+    const { data } = await this.http.get<{ candlesticks: LighterCandlestick[] }>("/api/v1/candlesticks", {
+      params: {
+        market_id: marketId,
+        resolution,
+        count_back: count,
+        start_timestamp: start,
+        end_timestamp: end,
+      },
+    });
+    return data.candlesticks ?? [];
+  }
+
+  async getAccount(accountIndex: number): Promise<LighterAccountResponse> {
+    const { data } = await this.http.get<LighterAccountResponse>("/api/v1/account", {
+      params: { by: "index", value: accountIndex },
+    });
+    return data;
+  }
+
+  async getFundingRates(marketId: number, limit: number = 1, resolution: "1h" | "1d" = "1h"): Promise<LighterFundingRate[]> {
+    const count = Math.max(1, Math.min(limit, 200));
+    const intervalSeconds = resolution === "1d" ? 86_400 : 3600;
+    const end = Math.floor(Date.now() / 1000);
+    const start = end - intervalSeconds * count;
+
+    const { data } = await this.http.get<{ funding_rates: LighterFundingRate[] }>("/api/v1/fundings", {
+      params: {
+        market_id: marketId,
+        resolution,
+        count_back: count,
+        start_timestamp: start,
+        end_timestamp: end,
+      },
+    });
+    return data.funding_rates ?? [];
+  }
+
+  async getInactiveOrders(accountIndex: number, params?: Record<string, string | number>): Promise<LighterInactiveOrder[]> {
+    const query = {
+      account_index: accountIndex,
+      ...(params ?? {}),
+    };
+    const { data } = await this.http.get<{ orders: LighterInactiveOrder[] }>("/api/v1/accountInactiveOrders", {
+      params: query,
+    });
+    return data.orders ?? [];
+  }
+
+  async sendTx(txType: number, txInfo: string): Promise<any> {
+    const form = new FormData();
+    form.append("tx_type", txType.toString());
+    form.append("tx_info", txInfo);
+
+    const config: AxiosRequestConfig = {
+      headers: form.getHeaders(),
+    };
+
+    const { data } = await this.http.post("/api/v1/sendTx", form, config);
+    return data;
+  }
+
+  async getActiveOrders(accountIndex: number, params?: Record<string, string | number>): Promise<LighterActiveOrder[]> {
+    const query = {
+      account_index: accountIndex,
+      ...(params ?? {}),
+    };
+    const { data } = await this.http.get<{ orders: LighterActiveOrder[] }>("/api/v1/accountActiveOrders", {
+      params: query,
+    });
+    return data.orders ?? [];
+  }
+
+  async getTrades(params: Record<string, string | number>, headers?: Record<string, string>): Promise<LighterTrade[]> {
+    const { data } = await this.http.get<{ trades: LighterTrade[] }>("/api/v1/trades", {
+      params,
+      headers,
+    });
+    return data.trades ?? [];
+  }
+}

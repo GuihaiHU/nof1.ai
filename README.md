@@ -63,7 +63,7 @@ open-nof1.ai 是一个 AI 驱动的加密货币自动交易系统，将大语言
 |------|------|------|
 | 框架 | [VoltAgent](https://voltagent.dev) | AI Agent 编排与管理 |
 | AI 提供商 | OpenAI 兼容 API | 支持 OpenRouter、OpenAI、DeepSeek 等兼容供应商 |
-| 交易所 | [Gate.io](https://www.gatesite.org/signup/NOFIAIOO?ref_type=103) / [Binance](https://www.binance.com) | 加密货币交易（测试网 & 正式网） |
+| 交易所 | [Gate.io](https://www.gatesite.org/signup/NOFIAIOO?ref_type=103) / [Binance](https://www.binance.com) / [Lighter](https://lighter.xyz) | 加密货币交易（测试网 & 正式网） |
 | 数据库 | LibSQL (SQLite) | 本地数据持久化 |
 | Web 服务器 | Hono | 高性能 HTTP 框架 |
 | 开发语言 | TypeScript | 类型安全开发 |
@@ -73,7 +73,7 @@ open-nof1.ai 是一个 AI 驱动的加密货币自动交易系统，将大语言
 
 ### 第一步：注册交易所账户
 
-系统默认集成 Gate.io，同时支持通过环境变量切换到 Binance 永续合约账户（`TRADING_EXCHANGE=binance`）。**请至少注册/配置一个交易所账户：**
+系统默认集成 Gate.io，并可通过环境变量切换到 Binance 或 Lighter 永续账户（`TRADING_EXCHANGE=binance` / `lighter`）。**请至少注册/配置一个交易所账户：**
 
 **Gate.io 推荐注册方式：**
 
@@ -127,7 +127,7 @@ SYNC_CONFIG_ON_STARTUP=true             # 启动时同步配置
 # 数据库
 DATABASE_URL=file:./.voltagent/trading.db
 
-# 交易所选择：gate 或 binance
+# 交易所选择：gate / binance / lighter
 TRADING_EXCHANGE=gate
 
 # Gate.io API 凭证(建议先使用测试网!)
@@ -139,6 +139,16 @@ GATE_USE_TESTNET=true
 BINANCE_API_KEY=
 BINANCE_API_SECRET=
 BINANCE_USE_TESTNET=true
+
+# Lighter API（仅在 TRADING_EXCHANGE=lighter 时使用）
+LIGHTER_PRIVATE_KEY=
+LIGHTER_API_KEY_INDEX=
+LIGHTER_ACCOUNT_INDEX=
+LIGHTER_USE_TESTNET=true
+
+# Lighter signer 动态库
+# 请将 lighter-go 编译生成的 signer 动态库 (signer-*.so/dylib/dll)
+# 复制到 exAccount/lighter/client/sign/ 或 src/services/lighter/sign/ 目录
 
 # 手动平仓密码（用于网页界面平仓功能）
 CLOSE_POSITION_PASSWORD=

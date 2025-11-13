@@ -2,8 +2,9 @@ import { createLogger } from "../utils/loggerUtils";
 import type { ExchangeClient } from "./exchangeTypes";
 import { createGateClient } from "./gateClient";
 import { createBinanceClient } from "./binanceClient";
+import { createLighterClient } from "./lighterClient";
 
-type SupportedExchange = "gate" | "binance";
+type SupportedExchange = "gate" | "binance" | "lighter";
 
 const logger = createLogger({
   name: "exchange-factory",
@@ -15,9 +16,8 @@ let activeExchange: SupportedExchange | null = null;
 
 function resolveExchange(): SupportedExchange {
   const value = (process.env.TRADING_EXCHANGE || "gate").toLowerCase();
-  if (value === "binance") {
-    return "binance";
-  }
+  if (value === "binance") return "binance";
+  if (value === "lighter") return "lighter";
   return "gate";
 }
 
@@ -27,9 +27,13 @@ export function createExchangeClient(): ExchangeClient {
   }
 
   activeExchange = resolveExchange();
-  exchangeClientInstance = activeExchange === "binance"
-    ? createBinanceClient()
-    : createGateClient();
+  if (activeExchange === "binance") {
+    exchangeClientInstance = createBinanceClient();
+  } else if (activeExchange === "lighter") {
+    exchangeClientInstance = createLighterClient();
+  } else {
+    exchangeClientInstance = createGateClient();
+  }
 
   logger.info(`Exchange client ready: ${activeExchange}`);
   return exchangeClientInstance;
