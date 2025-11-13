@@ -41,7 +41,7 @@
 
 import { createLogger } from "../utils/loggerUtils";
 import { createClient } from "@libsql/client";
-import { createGateClient } from "../services/gateClient";
+import { createExchangeClient } from "../services/exchangeClient";
 import { getChinaTimeISO } from "../utils/timeUtils";
 import { getQuantoMultiplier } from "../utils/contractUtils";
 import { getTradingStrategy, getStrategyParams } from "../agents/tradingAgent";
@@ -133,7 +133,7 @@ async function executePartialClose(
   totalClosedPercent: number,
   stage: string
 ): Promise<boolean> {
-  const gateClient = createGateClient();
+  const gateClient = createExchangeClient();
   const contract = `${symbol}_USDT`;
   
   try {
@@ -380,7 +380,7 @@ async function checkPartialProfitConditions() {
   }
   
   try {
-    const gateClient = createGateClient();
+    const gateClient = createExchangeClient();
     
     // 1. 获取所有持仓
     const gatePositions = await gateClient.getPositions();
@@ -515,4 +515,3 @@ export function stopPartialProfitMonitor() {
   
   logger.info("分批止盈监控已停止");
 }
-

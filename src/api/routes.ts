@@ -22,7 +22,7 @@
 import { Hono } from "hono";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { createClient } from "@libsql/client";
-import { createGateClient } from "../services/gateClient";
+import { createExchangeClient } from "../services/exchangeClient";
 import { createLogger } from "../utils/loggerUtils";
 import { getTradingStrategy, getStrategyParams } from "../agents/tradingAgent";
 import { RISK_PARAMS } from "../config/riskParams";
@@ -61,7 +61,7 @@ export function createApiRoutes() {
    */
   app.get("/api/account", async (c) => {
     try {
-      const gateClient = createGateClient();
+      const gateClient = createExchangeClient();
       const account = await gateClient.getFuturesAccount();
       
       // 从数据库获取初始资金
@@ -100,7 +100,7 @@ export function createApiRoutes() {
    */
   app.get("/api/positions", async (c) => {
     try {
-      const gateClient = createGateClient();
+      const gateClient = createExchangeClient();
       const gatePositions = await gateClient.getPositions();
       
       // 从数据库获取止损止盈信息
@@ -329,7 +329,7 @@ export function createApiRoutes() {
       const symbolsParam = c.req.query("symbols") || "BTC,ETH,SOL,BNB,DOGE,XRP";
       const symbols = symbolsParam.split(",").map(s => s.trim());
       
-      const gateClient = createGateClient();
+      const gateClient = createExchangeClient();
       const prices: Record<string, number> = {};
       
       // 并发获取所有币种价格
@@ -423,7 +423,7 @@ export function createApiRoutes() {
       
       logger.info(`开始手动平仓: ${symbol}`);
       
-      const gateClient = createGateClient();
+      const gateClient = createExchangeClient();
       const contract = `${symbol}_USDT`;
       
       // 获取当前持仓
@@ -572,4 +572,3 @@ export function createApiRoutes() {
 
   return app;
 }
-

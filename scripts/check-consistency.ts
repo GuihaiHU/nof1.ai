@@ -20,7 +20,7 @@
  * 检查交易记录和持仓状态的一致性
  */
 import { createClient } from "@libsql/client";
-import { createGateClient } from "../src/services/gateClient";
+import { createExchangeClient } from "../src/services/exchangeClient";
 
 const dbClient = createClient({
   url: process.env.DATABASE_URL || "file:./.voltagent/trading.db",
@@ -31,7 +31,7 @@ async function checkConsistency() {
   console.log("📊 检查交易记录与持仓状态一致性");
   console.log("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n");
 
-  const gateClient = createGateClient();
+  const gateClient = createExchangeClient();
 
   try {
     // 1. 从 Gate.io 获取实际持仓
@@ -219,5 +219,4 @@ async function checkConsistency() {
 }
 
 checkConsistency();
-
 

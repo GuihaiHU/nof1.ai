@@ -23,7 +23,7 @@
 import cron from "node-cron";
 import { createLogger } from "../utils/loggerUtils";
 import { createClient } from "@libsql/client";
-import { createGateClient } from "../services/gateClient";
+import { createExchangeClient } from "../services/exchangeClient";
 import { getChinaTimeISO } from "../utils/timeUtils";
 
 const logger = createLogger({
@@ -39,13 +39,13 @@ const dbClient = createClient({
  * Record account assets including unrealized PnL
  * 记录账户资产（包含未实现盈亏）
  * @param skipLog 是否跳过日志输出（避免实时监控时日志过多）
- */
+  */
 export async function recordAccountAssets(skipLog: boolean = false) {
   try {
-    const gateClient = createGateClient();
+    const exchangeClient = createExchangeClient();
     
-    // Get account information from Gate.io
-    const account = await gateClient.getFuturesAccount();
+    // Get account information from the active exchange
+    const account = await exchangeClient.getFuturesAccount();
     
     // Extract account data
     // Gate.io 的 account.total 不包含未实现盈亏
@@ -124,4 +124,3 @@ export function startAccountRecorder() {
   
   logger.info(`Account recorder scheduled: ${cronExpression}`);
 }
-

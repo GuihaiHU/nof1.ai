@@ -5,6 +5,7 @@
 [![VoltAgent](https://img.shields.io/badge/Framework-VoltAgent-purple.svg)](https://voltagent.dev)
 [![OpenAI Compatible](https://img.shields.io/badge/AI-OpenAI_Compatible-orange.svg)](https://openrouter.ai)
 [![Gate.io](https://img.shields.io/badge/Exchange-Gate.io-00D4AA.svg)](https://www.gatesite.org/signup/NOFIAIOO?ref_type=103)
+[![Binance](https://img.shields.io/badge/Exchange-Binance-FCD535.svg)](https://www.binance.com)
 [![TypeScript](https://img.shields.io/badge/Language-TypeScript-3178C6.svg?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![Node.js](https://img.shields.io/badge/Runtime-Node.js%2020+-339933.svg?logo=node.js&logoColor=white)](https://nodejs.org)
 [![License](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](./LICENSE)
@@ -40,7 +41,7 @@ open-nof1.ai 是一个 AI 驱动的加密货币自动交易系统，将大语言
 └─────────┬───────────────────────────────────┬───────────┘
           │                                   │
 ┌─────────┴──────────┐            ┌───────────┴───────────┐
-│    Trading Tools   │            │   Gate.io API Client  │
+│    Trading Tools   │            │  Exchange API Client  │
 │                    │            │                       │
 │ - Market Data      │◄───────────┤ - Order Management    │
 │ - Account Info     │            │ - Position Query      │
@@ -62,7 +63,7 @@ open-nof1.ai 是一个 AI 驱动的加密货币自动交易系统，将大语言
 |------|------|------|
 | 框架 | [VoltAgent](https://voltagent.dev) | AI Agent 编排与管理 |
 | AI 提供商 | OpenAI 兼容 API | 支持 OpenRouter、OpenAI、DeepSeek 等兼容供应商 |
-| 交易所 | [Gate.io](https://www.gatesite.org/signup/NOFIAIOO?ref_type=103) | 加密货币交易(测试网 & 正式网) |
+| 交易所 | [Gate.io](https://www.gatesite.org/signup/NOFIAIOO?ref_type=103) / [Binance](https://www.binance.com) | 加密货币交易（测试网 & 正式网） |
 | 数据库 | LibSQL (SQLite) | 本地数据持久化 |
 | Web 服务器 | Hono | 高性能 HTTP 框架 |
 | 开发语言 | TypeScript | 类型安全开发 |
@@ -72,12 +73,15 @@ open-nof1.ai 是一个 AI 驱动的加密货币自动交易系统，将大语言
 
 ### 第一步：注册交易所账户
 
-本项目依赖 Gate.io 交易所 API。**如果您还没有账户，请先完成注册：**
+系统默认集成 Gate.io，同时支持通过环境变量切换到 Binance 永续合约账户（`TRADING_EXCHANGE=binance`）。**请至少注册/配置一个交易所账户：**
 
-**推荐注册方式：**
+**Gate.io 推荐注册方式：**
 
 - [立即注册 Gate.io](https://www.gatesite.org/signup/NOFIAIOO?ref_type=103)
 - 邀请码：`NOFIAIOO`
+
+**Binance 注册：**
+- [注册 Binance](https://accounts.binance.com/)
 
 > 通过上方邀请码注册，您可享受交易返佣优惠，同时为开源项目的持续发展提供支持。
 
@@ -123,10 +127,18 @@ SYNC_CONFIG_ON_STARTUP=true             # 启动时同步配置
 # 数据库
 DATABASE_URL=file:./.voltagent/trading.db
 
+# 交易所选择：gate 或 binance
+TRADING_EXCHANGE=gate
+
 # Gate.io API 凭证(建议先使用测试网!)
 GATE_API_KEY=your_api_key_here
 GATE_API_SECRET=your_api_secret_here
 GATE_USE_TESTNET=true
+
+# Binance API（仅在 TRADING_EXCHANGE=binance 时使用）
+BINANCE_API_KEY=
+BINANCE_API_SECRET=
+BINANCE_USE_TESTNET=true
 
 # 手动平仓密码（用于网页界面平仓功能）
 CLOSE_POSITION_PASSWORD=
@@ -152,6 +164,7 @@ ACCOUNT_RECORD_INTERVAL_MINUTES=1            # 账户记录间隔
 - DeepSeek: https://platform.deepseek.com/api_keys
 - Gate.io 测试网: https://testnet.gate.com
 - Gate.io 正式网: https://www.gatesite.org/signup/NOFIAIOO?ref_type=103
+- Binance: https://www.binance.com/zh-CN/my/settings/api-management
 
 > **提示**: 通过上方邀请链接或使用邀请码 `NOFIAIOO` 注册 Gate.io 账户，您将获得交易佣金返还优惠。
 
