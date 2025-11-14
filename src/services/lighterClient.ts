@@ -26,6 +26,7 @@ interface LighterClientOptions {
   accountIndex: number;
   useTestnet?: boolean | string;
   accountName?: string;
+  proxyUrl?: string;
 }
 
 const logger = createLogger({
@@ -46,7 +47,10 @@ export class LighterClient implements ExchangeClient {
     this.accountIndex = options.accountIndex;
     this.useTestnet = options.useTestnet;
 
-    this.rest = new LighterRestClient({ useTestnet: options.useTestnet });
+    this.rest = new LighterRestClient({
+      useTestnet: options.useTestnet,
+      proxyUrl: options.proxyUrl,
+    });
     this.signer = new LighterSigner({
       restEndpoint: getLighterRestBase(options.useTestnet),
       privateKey: options.privateKey,
@@ -266,6 +270,8 @@ export class LighterClient implements ExchangeClient {
   }
 
   async placeOrder(params: PlaceOrderParams): Promise<any> {
+    // const ip = await this.rest.getIp();
+    // console.log(`!!!!! IP: ${ip}`)
     const symbol = this.normalizeSymbol(params.contract);
     const market = await this.getMarket(symbol);
     const absSize = Math.abs(params.size);
@@ -397,7 +403,7 @@ export class LighterClient implements ExchangeClient {
       contract: this.toContract(market.symbol),
       symbol: market.symbol,
       orderSizeMin: market.minBaseAmount,
-      orderSizeMax: Number.POSITIVE_INFINITY,
+      // orderSizeMax: Number.POSITIVE_INFINITY,
       tickSize: (1 / 10 ** market.priceDecimals).toString(),
       quantoMultiplier: (1 / 10 ** market.sizeDecimals).toString(),
       sizeDecimals: market.sizeDecimals,
@@ -507,6 +513,7 @@ export function createLighterClient(): LighterClient {
     accountIndex,
     useTestnet: process.env.LIGHTER_USE_TESTNET,
     accountName: process.env.LIGHTER_ACCOUNT_NAME,
+    proxyUrl: process.env.LIGHTER_PROXY_URL,
   });
   console.log("🚀 Lighter client initialized:", lighterClientInstance);
   return lighterClientInstance;

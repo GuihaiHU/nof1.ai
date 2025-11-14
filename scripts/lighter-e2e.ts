@@ -1,7 +1,7 @@
 import "dotenv/config";
 import { createLighterClient } from "../src/services/lighterClient";
 
-const REQUIRED_ENV = ["LIGHTER_PRIVATE_KEY", "LIGHTER_API_KEY_INDEX", "LIGHTER_ACCOUNT_INDEX"] as const;
+const REQUIRED_ENV = ["LIGHTER_PRIVATE_KEY", "LIGHTER_API_KEY_INDEX", "LIGHTER_ACCOUNT_INDEX", "LIGHTER_PROXY_URL"] as const;
 
 function assertEnv() {
   const missing = REQUIRED_ENV.filter((key) => !process.env[key]);
@@ -17,7 +17,7 @@ function sleep(ms: number) {
 async function main() {
   console.log("🚀 Starting Lighter E2E script...")
   assertEnv();
-  
+
   const symbol = (process.env.LIGHTER_E2E_SYMBOL || "BTC").toUpperCase();
   const contract = `${symbol}_USDT`;
   const side = (process.env.LIGHTER_E2E_SIDE || "buy").toLowerCase() === "sell" ? "sell" : "buy";

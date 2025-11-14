@@ -1,5 +1,6 @@
 import axios, { type AxiosInstance, type AxiosRequestConfig } from "axios";
 import FormData from "form-data";
+import { ProxyAgent } from "proxy-agent";
 import { getLighterRestBase, LIGHTER_DEFAULT_TIMEOUT } from "./constants";
 import type {
   LighterAccountResponse,
@@ -12,20 +13,48 @@ import type {
   LighterOrderBookSummary,
   LighterOrderBookOrders,
 } from "./types";
+import { logger } from "../../utils/loggerUtils";
 
 export interface LighterRestConfig {
   useTestnet?: boolean | string;
   timeoutMs?: number;
+  proxyUrl?: string;
 }
 
 export class LighterRestClient {
   private readonly http: AxiosInstance;
 
   constructor(private readonly config: LighterRestConfig) {
+    const proxyUrl =
+      config.proxyUrl ||
+      process.env.LIGHTER_PROXY_URL ||
+      process.env.HTTPS_PROXY ||
+      process.env.https_proxy ||
+      process.env.ALL_PROXY ||
+      process.env.all_proxy ||
+      process.env.HTTP_PROXY ||
+      process.env.http_proxy;
+    logger.info(`使用代理: ${proxyUrl}`)
+    const proxyAgent = new ProxyAgent(
+      proxyUrl
+        ? {
+            getProxyForUrl: () => proxyUrl,
+          }
+        : undefined,
+    );
+
     this.http = axios.create({
       baseURL: getLighterRestBase(config.useTestnet),
       timeout: config.timeoutMs ?? LIGHTER_DEFAULT_TIMEOUT,
+      httpAgent: proxyAgent,
+      httpsAgent: proxyAgent,
+      // proxy: false,
     });
+  }
+
+  async getIp() {
+    const { data } = await this.http.get('https://api.ipify.org')
+    return data
   }
 
   async getStatus() {

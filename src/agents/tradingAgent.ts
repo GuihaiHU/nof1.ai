@@ -1366,7 +1366,6 @@ ${strategySpecificContent}
  */
 export async function createTradingAgent(intervalMinutes: number = 5, marketDataContext?: any) {
   // 使用 OpenAI SDK，通过配置 baseURL 兼容 OpenRouter 或其他供应商
-  console.log('>>>>>process.env.OPENAI_BASE_URL:', process.env.OPENAI_BASE_URL)
   const openai = createOpenAI({
     apiKey: process.env.OPENAI_API_KEY || "",
     baseURL: process.env.OPENAI_BASE_URL, // || "https://openrouter.ai/api/v1",

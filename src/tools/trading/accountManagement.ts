@@ -25,6 +25,7 @@ import { createExchangeClient } from "../../services/exchangeClient";
 import { createClient } from "@libsql/client";
 import { RISK_PARAMS } from "../../config/riskParams";
 import { getQuantoMultiplier } from "../../utils/contractUtils";
+import { logger } from "../../utils/loggerUtils";
 
 const dbClient = createClient({
   url: process.env.DATABASE_URL || "file:./.voltagent/trading.db",
@@ -113,6 +114,7 @@ export const getOpenOrdersTool = createTool({
     symbol: z.enum(RISK_PARAMS.TRADING_SYMBOLS).describe("仅获取指定币种的订单"),
   }),
   execute: async ({ symbol }) => {
+    logger.info('>>>>>>>>准备开单')
     const client = createExchangeClient();
     
     try {

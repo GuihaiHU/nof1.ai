@@ -145,6 +145,7 @@ LIGHTER_PRIVATE_KEY=
 LIGHTER_API_KEY_INDEX=
 LIGHTER_ACCOUNT_INDEX=
 LIGHTER_USE_TESTNET=true
+LIGHTER_PROXY_URL= # 可选，例如 http://127.0.0.1:7897
 
 # Lighter signer 动态库
 # 请将 lighter-go 编译生成的 signer 动态库 (signer-*.so/dylib/dll)
