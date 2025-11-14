@@ -32,7 +32,7 @@ const quantoMultiplierCache = new Map<string, number>();
 
 /**
  * 默认合约乘数映射
- * 从 Gate.io API 获取失败时使用
+ * 从 Exchange API 获取失败时使用
  */
 const DEFAULT_MULTIPLIERS: Record<string, number> = {
   'BTC': 0.0001,  // 1张 = 0.0001 BTC
@@ -50,7 +50,7 @@ const DEFAULT_MULTIPLIERS: Record<string, number> = {
  * 合约乘数表示：1张合约代表多少个币
  * 例如：BTC_USDT合约，1张 = 0.0001 BTC
  * 
- * 优先从 Gate.io API 获取，失败时使用默认值
+ * 优先从 Exchange API 获取，失败时使用默认值
  * 支持缓存以减少API调用次数
  * 
  * @param contract 合约名称，如 "BTC_USDT"

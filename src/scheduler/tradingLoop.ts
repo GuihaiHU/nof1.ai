@@ -74,7 +74,7 @@ function ensureRange(value: number, min: number, max: number, defaultValue?: num
  * 优化：增加数据验证和错误处理，返回时序数据用于提示词
  */
 async function collectMarketData() {
-  const exClient = createExchangeClient();
+  const gateClient = createExchangeClient();
   const marketData: Record<string, any> = {};
 
   for (const symbol of SYMBOLS) {
@@ -88,7 +88,7 @@ async function collectMarketData() {
       
       while (retryCount <= maxRetries) {
         try {
-          ticker = await exClient.getFuturesTicker(contract);
+          ticker = await gateClient.getFuturesTicker(contract);
           
           // 验证价格数据有效性
           const price = Number.parseFloat(ticker.last || "0");
@@ -109,12 +109,12 @@ async function collectMarketData() {
       }
       
       // 获取所有时间框架的K线数据（优化后的配置，确保技术指标准确性）
-      const candles1m = await exClient.getFuturesCandles(contract, "1m", 150);   // 2.5小时，EMA50有充足验证数据
-      const candles3m = await exClient.getFuturesCandles(contract, "3m", 120);   // 6小时，覆盖半个交易日
-      const candles5m = await exClient.getFuturesCandles(contract, "5m", 100);   // 8.3小时，日内趋势分析
-      const candles15m = await exClient.getFuturesCandles(contract, "15m", 96);  // 24小时，完整一天
-      const candles30m = await exClient.getFuturesCandles(contract, "30m", 120); // 2.5天，中期趋势
-      const candles1h = await exClient.getFuturesCandles(contract, "1h", 168);   // 7天完整一周，周级别分析
+      const candles1m = await gateClient.getFuturesCandles(contract, "1m", 150);   // 2.5小时，EMA50有充足验证数据
+      const candles3m = await gateClient.getFuturesCandles(contract, "3m", 120);   // 6小时，覆盖半个交易日
+      const candles5m = await gateClient.getFuturesCandles(contract, "5m", 100);   // 8.3小时，日内趋势分析
+      const candles15m = await gateClient.getFuturesCandles(contract, "15m", 96);  // 24小时，完整一天
+      const candles30m = await gateClient.getFuturesCandles(contract, "30m", 120); // 2.5天，中期趋势
+      const candles1h = await gateClient.getFuturesCandles(contract, "1h", 168);   // 7天完整一周，周级别分析
       
       // 计算每个时间框架的指标
       const indicators1m = calculateIndicators(candles1m);
@@ -170,7 +170,7 @@ async function collectMarketData() {
       // 获取资金费率
       let fundingRate = 0;
       try {
-        const fr = await exClient.getFundingRate(contract);
+        const fr = await gateClient.getFundingRate(contract);
         fundingRate = Number.parseFloat(fr.r || "0");
         if (!Number.isFinite(fundingRate)) {
           fundingRate = 0;

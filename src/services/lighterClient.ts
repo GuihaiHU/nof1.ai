@@ -9,6 +9,7 @@ import type { LighterOrderBookSummary, LighterActiveOrder, LighterInactiveOrder,
 interface MarketMetadata {
   id: number;
   symbol: string;
+  status: string;
   takerFee: number;
   makerFee: number;
   minBaseAmount: number;
@@ -64,7 +65,7 @@ export class LighterClient implements ExchangeClient {
   }
 
   private toContract(symbol: string): string {
-    return `${symbol}_USDT`;
+    return symbol.toUpperCase();
   }
 
   private async ensureMarkets(): Promise<void> {
@@ -75,6 +76,7 @@ export class LighterClient implements ExchangeClient {
       const meta: MarketMetadata = {
         id: summary.market_id,
         symbol,
+        status: summary.status,
         takerFee: Number.parseFloat(summary.taker_fee),
         makerFee: Number.parseFloat(summary.maker_fee),
         minBaseAmount: Number.parseFloat(summary.min_base_amount),
@@ -82,7 +84,7 @@ export class LighterClient implements ExchangeClient {
         sizeDecimals: summary.supported_size_decimals,
         priceDecimals: summary.supported_price_decimals,
         quoteDecimals: summary.supported_quote_decimals,
-        lastPrice: summary.last_trade_price,
+        // lastPrice: summary.last_trade_price,
       };
       this.markets.set(symbol, meta);
       this.symbolToMarketId.set(symbol, summary.market_id);
@@ -187,13 +189,15 @@ export class LighterClient implements ExchangeClient {
 
   async getFuturesAccount(): Promise<any> {
     const response = await this.rest.getAccount(this.accountIndex);
+    // console.log(JSON.stringify(response))
     const account = response.accounts?.[0];
     if (!account) {
       throw new Error(`No Lighter account found for index ${this.accountIndex}`);
     }
     const total = Number.parseFloat(account.total_asset_value || "0");
-    const available = Number.parseFloat(account.available_withdraw_amount || "0");
+    const available = Number.parseFloat(account.available_balance || "0");
     const unrealisedPnl = account.positions?.reduce((acc, pos) => acc + Number.parseFloat(pos.unrealized_pnl || "0"), 0) ?? 0;
+
     return {
       total: total.toString(),
       available: available.toString(),
@@ -220,9 +224,9 @@ export class LighterClient implements ExchangeClient {
   }
 
   private deriveClientOrderId(): number {
-    const timestamp = Date.now();
-    const random = Math.floor(Math.random() * 1000);
-    return Number(`${timestamp}${random}`.slice(0, 18));
+    const timestamp = Math.ceil(Date.now() / 100);
+    const random = Math.floor(Math.random() * 10000);
+    return Number(`${timestamp}${random}`.slice(0, 15));
   }
 
   private normalizeOrderRecord(order: LighterActiveOrder | LighterInactiveOrder, status: "open" | "closed") {
@@ -306,7 +310,14 @@ export class LighterClient implements ExchangeClient {
       trigger,
       orderExpiry,
     );
-    const txResult = await this.rest.sendTx(LighterSigner.TX_TYPE_CREATE_ORDER, txInfo);
+    let txResult: any;
+    try {
+     txResult = await this.rest.sendTx(LighterSigner.TX_TYPE_CREATE_ORDER, txInfo);
+    } catch (e) {
+      console.log('error:', JSON.stringify(txResult))
+    }
+
+      console.log('ok:', JSON.stringify(txResult))
     const orderKey = `${market.id}:${clientOrderId}`;
     return {
       id: orderKey,
@@ -321,7 +332,8 @@ export class LighterClient implements ExchangeClient {
       throw new Error("Lighter order id must be <marketId>:<clientOrderId>");
     }
     const targetClientId = clientPart;
-    const openOrders = await this.getOpenOrders();
+    const symbol = this.getSymbolByMarketId(Number.parseInt(marketPart, 10));
+    const openOrders = await this.getOpenOrders(symbol);
     const match = openOrders.find(
       (order) => order.id === orderId || order.clientOrderId?.toString() === targetClientId,
     );
@@ -344,13 +356,14 @@ export class LighterClient implements ExchangeClient {
     return this.rest.sendTx(LighterSigner.TX_TYPE_CANCEL_ORDER, txInfo);
   }
 
-  async getOpenOrders(contract?: string): Promise<any[]> {
+  async getOpenOrders(contract: string): Promise<any[]> {
     await this.ensureMarkets();
     const params: Record<string, string | number> = {};
-    if (contract) {
-      const market = await this.getMarket(contract);
-      params.market_id = market.id;
-    }
+    const auth = this.signer.createAuthToken();
+    params.auth = auth;
+    const market = await this.getMarket(contract);
+    params.market_id = market.id;
+    params.account_index = this.accountIndex;
     const orders = await this.rest.getActiveOrders(this.accountIndex, params);
     return orders.map((o) => this.normalizeOrderRecord(o, "open"));
   }
@@ -368,7 +381,14 @@ export class LighterClient implements ExchangeClient {
     const symbol = this.normalizeSymbol(contract);
     const market = await this.getMarket(symbol);
     const rates = await this.rest.getFundingRates(market.id, 1, "1h");
-    return rates[0];
+    const latest = rates[0];
+    if (!latest) {
+      return { r: "0" };
+    }
+    return {
+      ...latest,
+      r: latest.rate ?? "0",
+    };
   }
 
   async getContractInfo(contract: string): Promise<any> {
@@ -399,7 +419,7 @@ export class LighterClient implements ExchangeClient {
       supported_size_decimals: market.sizeDecimals,
       supported_price_decimals: market.priceDecimals,
       supported_quote_decimals: market.quoteDecimals,
-      status: "active",
+      status: market.status,
       last_trade_price: market.lastPrice,
     }));
   }
@@ -407,15 +427,17 @@ export class LighterClient implements ExchangeClient {
   async getOrderBook(contract: string, limit: number = 10): Promise<any> {
     const symbol = this.normalizeSymbol(contract);
     const market = await this.getMarket(symbol);
-    const details = await this.rest.getOrderBookDetails(market.id);
-    const book = details.order_book_details?.[0]?.order_book;
-    if (!book) {
-      return { contract: this.toContract(symbol), bids: [], asks: [] };
-    }
+    const orders = await this.rest.getOrderBookOrders(market.id, limit);
     return {
       contract: this.toContract(symbol),
-      bids: book.bids.slice(0, limit).map((b) => ({ p: b.price, s: b.size })),
-      asks: book.asks.slice(0, limit).map((a) => ({ p: a.price, s: a.size })),
+      bids: (orders.bids ?? []).slice(0, limit).map((b) => ({
+        p: Number.parseFloat(b.price),
+        s: Number.parseFloat(b.size),
+      })),
+      asks: (orders.asks ?? []).slice(0, limit).map((a) => ({
+        p: Number.parseFloat(a.price),
+        s: Number.parseFloat(a.size),
+      })),
     };
   }
 
@@ -479,7 +501,6 @@ export function createLighterClient(): LighterClient {
       "LIGHTER_PRIVATE_KEY, LIGHTER_API_KEY_INDEX, and LIGHTER_ACCOUNT_INDEX must be configured in the environment",
     );
   }
-
   lighterClientInstance = new LighterClient({
     privateKey,
     apiKeyIndex,
@@ -487,5 +508,6 @@ export function createLighterClient(): LighterClient {
     useTestnet: process.env.LIGHTER_USE_TESTNET,
     accountName: process.env.LIGHTER_ACCOUNT_NAME,
   });
+  console.log("🚀 Lighter client initialized:", lighterClientInstance);
   return lighterClientInstance;
 }

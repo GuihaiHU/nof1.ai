@@ -32,9 +32,10 @@ const logger = createLogger({
  * @param marketDataContext 市场数据上下文（可选）
  */
 export function createTechnicalAnalystAgent(marketDataContext?: any) {
+  console.log('>>>>>process.env.OPENAI_BASE_URL:', process.env.OPENAI_BASE_URL)
   const openai = createOpenAI({
     apiKey: process.env.OPENAI_API_KEY || "",
-    baseURL: process.env.OPENAI_BASE_URL || "https://openrouter.ai/api/v1",
+    baseURL: process.env.OPENAI_BASE_URL , // || "https://openrouter.ai/api/v1"
   });
 
   // 构建包含市场数据的指令
@@ -78,9 +79,10 @@ export function createTechnicalAnalystAgent(marketDataContext?: any) {
  * @param marketDataContext 市场数据上下文（可选）
  */
 export function createTrendAnalystAgent(marketDataContext?: any) {
+  console.log('>>>>>process.env.OPENAI_BASE_URL:', process.env.OPENAI_BASE_URL)
   const openai = createOpenAI({
     apiKey: process.env.OPENAI_API_KEY || "",
-    baseURL: process.env.OPENAI_BASE_URL || "https://openrouter.ai/api/v1",
+    baseURL: process.env.OPENAI_BASE_URL , // || "https://openrouter.ai/api/v1",
   });
 
   // 构建包含市场数据的指令
@@ -124,9 +126,10 @@ export function createTrendAnalystAgent(marketDataContext?: any) {
  * @param marketDataContext 市场数据上下文（可选）
  */
 export function createRiskAssessorAgent(marketDataContext?: any) {
+  console.log('>>>>>process.env.OPENAI_BASE_URL:', process.env.OPENAI_BASE_URL)
   const openai = createOpenAI({
     apiKey: process.env.OPENAI_API_KEY || "",
-    baseURL: process.env.OPENAI_BASE_URL || "https://openrouter.ai/api/v1",
+    baseURL: process.env.OPENAI_BASE_URL, // || "https://openrouter.ai/api/v1",
   });
 
   // 构建包含市场数据的指令

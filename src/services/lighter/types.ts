@@ -47,6 +47,11 @@ export interface LighterOrderBookDetail {
   }>;
 }
 
+export interface LighterOrderBookOrders {
+  bids: Array<{ price: string; size: string }>;
+  asks: Array<{ price: string; size: string }>;
+}
+
 export interface LighterAccountPosition {
   symbol: string;
   market_id: number;
@@ -64,6 +69,7 @@ export interface LighterAccountPosition {
 export interface LighterAccountInfo {
   account_index: number;
   total_asset_value: string;
+  available_balance: string;
   available_withdraw_amount: string;
   total_margin_requirement: string;
   positions: LighterAccountPosition[];
@@ -84,10 +90,10 @@ export interface LighterCandlestick {
 }
 
 export interface LighterFundingRate {
-  market_id: number;
-  symbol: string;
-  funding_rate: string;
-  funding_time: number;
+  direction: string;
+  timestamp: number;
+  rate: string;
+  value: string;
 }
 
 export interface LighterInactiveOrder {

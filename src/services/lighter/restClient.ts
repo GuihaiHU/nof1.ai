@@ -10,6 +10,7 @@ import type {
   LighterInactiveOrder,
   LighterOrderBookDetail,
   LighterOrderBookSummary,
+  LighterOrderBookOrders,
 } from "./types";
 
 export interface LighterRestConfig {
@@ -42,6 +43,16 @@ export class LighterRestClient {
       params: { market_id: marketId },
     });
     return data;
+  }
+
+  async getOrderBookOrders(marketId: number, limit: number = 10): Promise<LighterOrderBookOrders> {
+    const { data } = await this.http.get<{ order_book_orders: LighterOrderBookOrders }>("/api/v1/orderBookOrders", {
+      params: {
+        market_id: marketId,
+        depth: limit,
+      },
+    });
+    return data.order_book_orders ?? { bids: [], asks: [] };
   }
 
   private resolutionToSeconds(resolution: string): number {
@@ -88,7 +99,7 @@ export class LighterRestClient {
     const end = Math.floor(Date.now() / 1000);
     const start = end - intervalSeconds * count;
 
-    const { data } = await this.http.get<{ funding_rates: LighterFundingRate[] }>("/api/v1/fundings", {
+    const { data } = await this.http.get<{ fundings: LighterFundingRate[] }>("/api/v1/fundings", {
       params: {
         market_id: marketId,
         resolution,
@@ -97,7 +108,7 @@ export class LighterRestClient {
         end_timestamp: end,
       },
     });
-    return data.funding_rates ?? [];
+    return data.fundings ?? [];
   }
 
   async getInactiveOrders(accountIndex: number, params?: Record<string, string | number>): Promise<LighterInactiveOrder[]> {
@@ -117,7 +128,10 @@ export class LighterRestClient {
     form.append("tx_info", txInfo);
 
     const config: AxiosRequestConfig = {
-      headers: form.getHeaders(),
+      headers: {
+        ...form.getHeaders(),
+        'Content-Type': 'multipart/form-data'
+      }
     };
 
     const { data } = await this.http.post("/api/v1/sendTx", form, config);
@@ -131,6 +145,9 @@ export class LighterRestClient {
     };
     const { data } = await this.http.get<{ orders: LighterActiveOrder[] }>("/api/v1/accountActiveOrders", {
       params: query,
+      headers: {
+        authorization: params ? params.auth : ''
+      }
     });
     return data.orders ?? [];
   }

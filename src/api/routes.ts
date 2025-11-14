@@ -326,7 +326,7 @@ export function createApiRoutes() {
    */
   app.get("/api/prices", async (c) => {
     try {
-      const symbolsParam = c.req.query("symbols") || "BTC,ETH,SOL,BNB,DOGE,XRP";
+      const symbolsParam = c.req.query("symbols") || "BTC,ETH"; // ,SOL,BNB,DOGE,XRP
       const symbols = symbolsParam.split(",").map(s => s.trim());
       
       const gateClient = createExchangeClient();
@@ -337,8 +337,9 @@ export function createApiRoutes() {
         symbols.map(async (symbol) => {
           try {
             const contract = `${symbol}_USDT`;
-            const ticker = await gateClient.getFuturesTicker(contract);
-            prices[symbol] = Number.parseFloat(ticker.last || "0");
+            // const ticker = await gateClient.getFuturesTicker(contract);
+            // prices[symbol] = Number.parseFloat(ticker.last || "0");
+            prices[symbol] = Number.parseFloat("0");
           } catch (error: any) {
             logger.error(`获取 ${symbol} 价格失败:`, error);
             prices[symbol] = 0;

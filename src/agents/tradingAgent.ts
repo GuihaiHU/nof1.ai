@@ -547,7 +547,7 @@ ${isCodeLevelProtectionEnabled ? (allowAiOverride ? `│                        
       
       const tfList = [
         { key: "1m", name: "1分钟" },
-        { key: "3m", name: "3分钟" },
+        // { key: "3m", name: "3分钟" },
         { key: "5m", name: "5分钟" },
         { key: "15m", name: "15分钟" },
         { key: "30m", name: "30分钟" },
@@ -1366,9 +1366,10 @@ ${strategySpecificContent}
  */
 export async function createTradingAgent(intervalMinutes: number = 5, marketDataContext?: any) {
   // 使用 OpenAI SDK，通过配置 baseURL 兼容 OpenRouter 或其他供应商
+  console.log('>>>>>process.env.OPENAI_BASE_URL:', process.env.OPENAI_BASE_URL)
   const openai = createOpenAI({
     apiKey: process.env.OPENAI_API_KEY || "",
-    baseURL: process.env.OPENAI_BASE_URL || "https://openrouter.ai/api/v1",
+    baseURL: process.env.OPENAI_BASE_URL, // || "https://openrouter.ai/api/v1",
   });
 
   const memory = new Memory({

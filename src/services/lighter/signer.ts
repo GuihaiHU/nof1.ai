@@ -30,7 +30,7 @@ const PLATFORM_MAP: Record<string, Record<string, string>> = {
 };
 
 const SIGNER_SEARCH_PATHS = [
-  // path.resolve(process.cwd(), "exAccount/lighter/client/sign"),
+  path.resolve(process.cwd(), "exAccount/lighter/client/sign"),
   path.resolve(process.cwd(), "src/services/lighter/sign"),
 ];
 
@@ -58,17 +58,28 @@ function resolveLibraryPath(): string {
   throw new Error(`Unable to locate Lighter signer library (${filename}). Please copy it into ${SIGNER_SEARCH_PATHS.join(" or ")}`);
 }
 
+function toCString(value: any): string | undefined {
+  if (!value) return undefined;
+  if (typeof value === "string") return value.replace(/\0+$/, "");
+  if (Buffer.isBuffer(value)) return value.toString("utf8").replace(/\0+$/, "");
+  return undefined;
+}
+
 function createSignerLib(): LighterSignerLibrary {
   const libPath = resolveLibraryPath();
   const lib = koffi.load(libPath);
+  const SignResponse = koffi.struct("SignResponse", {
+    str: "char*",
+    err: "char*",
+  });
 
   return {
     CreateClient: lib.func("CreateClient", "string", ["string", "string", "int", "int", "int64"]),
-    SignCreateOrder: lib.func("SignCreateOrder", "string", ["int", "int64", "int64", "int", "int", "int", "int", "int", "int", "int64", "int64"]),
-    SignCancelOrder: lib.func("SignCancelOrder", "string", ["int", "int64", "int64"]),
-    SignWithdraw: lib.func("SignWithdraw", "string", ["int64", "int64"]),
-    SignUpdateLeverage: lib.func("SignUpdateLeverage", "string", ["int", "int", "int", "int64"]),
-    CreateAuthToken: lib.func("CreateAuthToken", "string", ["int64"]),
+    SignCreateOrder: lib.func("SignCreateOrder", SignResponse, ["int", "int64", "int64", "int", "int", "int", "int", "int", "int", "int64", "int64"]),
+    SignCancelOrder: lib.func("SignCancelOrder", SignResponse, ["int", "int64", "int64"]),
+    SignWithdraw: lib.func("SignWithdraw", SignResponse, ["int64", "int64"]),
+    SignUpdateLeverage: lib.func("SignUpdateLeverage", SignResponse, ["int", "int", "int", "int64"]),
+    CreateAuthToken: lib.func("CreateAuthToken", SignResponse, ["int64"]),
     SwitchAPIKey: lib.func("SwitchAPIKey", "string", ["int", "int64"]),
     GetCurrentAPIKey: lib.func("GetCurrentAPIKey", "string", []),
   };
@@ -91,6 +102,10 @@ export class LighterSigner {
 
   static readonly NIL_TRIGGER_PRICE = 0;
   static readonly DEFAULT_ORDER_EXPIRY = -1;
+
+  static readonly DEFAULT_10_MIN_AUTH_EXPIRY = -1;
+
+  static readonly MINUTE = 60;
 
   private readonly signer: LighterSignerLibrary;
   private destroyed = false;
@@ -123,18 +138,32 @@ export class LighterSigner {
     }
   }
 
-  private unwrap(result: string): string {
+  private unwrap(result: any): string {
     if (!result) {
       throw new Error("Empty signer response");
     }
-    if (result.startsWith("{")) {
-      const payload = JSON.parse(result);
+
+    if (typeof result === "object" && result !== null) {
+      const str = toCString(result.str);
+      const err = toCString(result.err);
+      if (err && !str) {
+        throw new Error(err);
+      }
+      if (str) {
+        return this.unwrap(str);
+      }
+      throw new Error("Invalid signer struct: missing payload");
+    }
+
+    const text = String(result).trim();
+    if (text.startsWith("{")) {
+      const payload = JSON.parse(text);
       if (payload.err) {
         throw new Error(payload.err);
       }
-      return result;
+      return text;
     }
-    throw new Error(result);
+    return text;
   }
 
   async switchApiKey(): Promise<void> {
@@ -192,8 +221,13 @@ export class LighterSigner {
     return this.unwrap(raw);
   }
 
-  createAuthToken(deadlineSeconds: number): string {
-    return this.signer.CreateAuthToken(deadlineSeconds);
+  createAuthToken(deadlineSeconds: number= LighterSigner.DEFAULT_10_MIN_AUTH_EXPIRY): string {
+    this.ensureActive();
+    if (deadlineSeconds === LighterSigner.DEFAULT_10_MIN_AUTH_EXPIRY) {
+      deadlineSeconds = Math.floor(Date.now() / 1000) + 10 * LighterSigner.MINUTE;
+    }
+    const res = this.signer.CreateAuthToken(deadlineSeconds);
+    return this.unwrap(res);
   }
 
   destroy() {

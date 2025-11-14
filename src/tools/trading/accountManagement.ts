@@ -110,14 +110,14 @@ export const getOpenOrdersTool = createTool({
   name: "getOpenOrders",
   description: "获取所有未成交的挂单",
   parameters: z.object({
-    symbol: z.enum(RISK_PARAMS.TRADING_SYMBOLS).optional().describe("可选：仅获取指定币种的订单"),
+    symbol: z.enum(RISK_PARAMS.TRADING_SYMBOLS).describe("仅获取指定币种的订单"),
   }),
   execute: async ({ symbol }) => {
     const client = createExchangeClient();
     
     try {
-      const contract = symbol ? `${symbol}_USDT` : undefined;
-      const orders = await client.getOpenOrders(contract);
+      // const contract = symbol ? `${symbol}_USDT` : undefined;
+      const orders = await client.getOpenOrders(symbol);
       
       const formattedOrders = orders.map((o: any) => ({
         orderId: o.id?.toString(),

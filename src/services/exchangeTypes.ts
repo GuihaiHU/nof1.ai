@@ -17,7 +17,7 @@ export interface ExchangeClient {
   placeOrder(params: PlaceOrderParams): Promise<any>;
   getOrder(orderId: string): Promise<any>;
   cancelOrder(orderId: string): Promise<any>;
-  getOpenOrders(contract?: string): Promise<any[]>;
+  getOpenOrders(contract: string): Promise<any[]>;
   setLeverage(contract: string, leverage: number): Promise<any>;
   getFundingRate(contract: string): Promise<any>;
   getContractInfo(contract: string): Promise<any>;
